@@ -1,0 +1,12 @@
+<Schedule>
+  <Day number="1">
+    <date>24.11.2025</date>
+    <day_of_week>Понедельник</day_of_week>
+    <Class number="1">
+      <time>13:30-15:00</time>
+      <subject>Настольный теннис</subject>
+      <date>24.11.2025</date>
+      <day_of_week>Понедельник</day_of_week>
+    </Class>
+  </Day>
+</Schedule>

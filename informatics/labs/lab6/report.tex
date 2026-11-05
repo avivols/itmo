@@ -1,0 +1,158 @@
+\documentclass[a4paper, 12pt]{article}
+\usepackage[a4paper, left=1.5cm, right=1.5cm, top=1.5cm, bottom=1.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[english, russian]{babel}
+\usepackage{amsmath, amssymb, graphicx, caption, fancyhdr, tikz}
+\usepackage{lipsum}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[R]{\textbf{\thepage}}
+
+\usepackage{xcolor}
+\DeclareCaptionLabelFormat{redlabel}{\textcolor{red}{#1 #2}}
+\captionsetup[figure]{labelformat=redlabel, labelsep=period}
+
+\begin{document}
+
+%title page
+\thispagestyle{empty} 
+\vspace*{1cm} 
+
+\begin{center}
+    \textbf{Университет ИТМО} \\
+    \vspace{0.3cm}
+    Факультет Программной Инженерии и Компьютерной техники \\
+    \vspace{4cm}
+
+    Информатика \\
+    \vspace{0.3cm}
+    Лабораторная работа №6 \\
+    \vspace{0.5cm}
+    \textbf{\Large Работа с системой компьютерной вёрстки \TeX} \\
+    \vspace{0.3cm}
+    
+    \vspace{4cm}
+
+    \begin{flushright}
+        Выполнила: Авилова А. А. \\
+        Группа: Р3130 \\
+        Преподаватель: Рыбаков С. Д. \\
+        
+    \end{flushright}
+    \vspace{8cm}
+    Санкт-Петербург 2025 
+\end{center}
+
+\clearpage
+
+
+
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{Квант № 1}
+\fancyfoot[C]{}
+\fancyfoot[R]{17}
+\renewcommand{\headrulewidth}{0pt}
+
+\noindent
+%left
+\begin{minipage}[t][\dimexpr\textheight-1.5\baselineskip\relax][t]{0.46\textwidth}
+    \vspace{0.5cm} 
+    \hspace{0.5cm}
+    \begin{tikzpicture}[scale=0.85]
+            %ось и точки
+            \draw[->, thick] (-3,0) -- (3,0);
+            \draw[thick] (-1.5,-0.1) -- (-1.5,0.1);
+            \draw[thick] (1.5,-0.1) -- (1.5,0.1);
+            \fill[red] (0,0) circle (2pt);
+            \node[above] at (-1.5,0.3) {$\frac{p-1}{q}$};
+            \node[above] at (1.5,0.3) {$\frac{p}{q}$};
+            \node[above] at (0,0.1) {$\alpha$};
+            %frame
+            \draw[black, thick] (-4, -2) rectangle (4, 2.4);
+    \end{tikzpicture}
+        \vspace{0.4cm}
+        \captionof{figure}
+    \noindent
+    \vspace{0.6cm}
+    следует принять
+    \[
+    \alpha \approx \frac{p}{q}.
+    \]
+
+    Если $\alpha$ есть середина отрезка $\left[\frac{p-1}{q},\ \frac{p}{q}\right]$, то для определенности условимся выбирать его левый конец. Процесс замены числа $\alpha$ его приближенным значением называют \textit{аппроксимацией} (приближением).
+
+    Из изложенного понятно, что для аппроксимации числа $\alpha$ можно пользоваться дробями с любым знаменателем. Выбор знаменателя зависит от нашего желания. Ради технического удобства почти всегда пользуются десятичными дробями. Однако во времена Архимеда десятичные дроби еще не были изобретены, и Архимед мог выбрать любые доли. Он выбрал седьмые. Почему? Терпение, скоро мы в этом разберемся.
+
+    При аппроксимации действительного числа $\alpha$ дробью $\frac{p}{q}$ возникает \textit{погрешность}
+    \[
+    \Delta = \alpha - \frac{p}{q}
+    \]
+    (запомним: погрешность есть точное значение минус приближенное). Если приближенное значение взято с недостатком, то погрешность положительна, а если с избытком — отрицательна.
+
+    Абсолютная величина погрешности называется \textit{абсолютной погрешностью}.
+\end{minipage}%
+\hfill%
+%right
+\begin{minipage}[t]{0.52\textwidth}
+    \noindent
+    Ясно, что при избранном способе аппроксимации абсолютная погрешность не может превышать $\frac{1}{2q}$ (см. рис. 1)
+    \[
+    |\Delta| \leqslant \frac{1}{2q}.
+    \]
+
+    Число $\frac{1}{2q}$ есть верхняя граница абсолютной погрешности. При другом способе аппроксимации верхняя граница может быть иной. Например, если бы мы условились всегда брать приближение с недостатком, то она равнялась бы $\frac{1}{q}$.
+
+    Абсолютная погрешность достигает верхней границы в том (самом неблагоприятном) случае, когда $\alpha$ есть середина отрезка
+    \[
+    \left[\frac{p-1}{q},\ \frac{p}{q}\right].
+    \]
+
+    Ясно, что приближение выгодно, если оно при малом знаменателе $q$ дает высокую точность. Чтобы характеризовать выгодность, надо сравнить две величины: 1) фактическую абсолютную погрешность, 2) верхнюю границу абсолютной погрешности:
+    \[
+    \frac{\text{абсолютная погрешность}}{\text{верхняя граница абс. погр.}} = 
+    \]
+    \[
+    = \left| \alpha - \frac{p}{q} \right| : \frac{1}{2q} = 2 \cdot |q\alpha - p|.
+    \]
+
+    Принято рассматривать половину этой величины. Назовем ее \textit{приведенной погрешностью}
+    \[
+    h = |q\alpha - p|
+    \]
+    и запомним: \textit{приведенная погрешность $h$ есть половина отношения фактической абсолютной погрешности к максимально возможной.}
+
+    Очевидно,
+    \[
+    0 < h \leqslant \frac{1}{2}
+    \]
+
+    Чем меньше $h$, тем выгоднее приближение. Если $h$ близко к нулю, значит, число $\alpha$ расположено близко к одному из концов отрезка $\left[\frac{p-1}{q},\ \frac{p}{q}\right]$. Чем ближе $h$ к $\frac{1}{2}$, тем $\alpha$ ближе к середине отрезка.
+\end{minipage}
+
+\vspace*{0pt}
+\begin{tikzpicture}[overlay, remember picture]
+    \def\topskip{15mm}
+    \def\bottomskip{20mm}
+    
+    %sides
+    \draw[red, line width=1pt]
+        ([xshift=1.2cm, yshift=-\topskip]current page.north west) --
+        ([xshift=1.2cm, yshift=\bottomskip]current page.south west);
+    \draw[red, line width=1pt]
+        ([xshift=-1.2cm, yshift=-\topskip]current page.north east) --
+        ([xshift=-1.2cm, yshift=\bottomskip]current page.south east);
+    
+    %central
+    \draw[red, line width=1pt]
+        ([xshift=1.5cm + 0.47\textwidth, yshift=-\topskip]current page.north west) --
+        ([xshift=1.5cm + 0.47\textwidth, yshift=\bottomskip]current page.south west);
+\end{tikzpicture}
+
+
+\clearpage
+
+\end{document}
