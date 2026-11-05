@@ -1,0 +1,1 @@
+public record Planet(Size size, TypeOfPlanet type, boolean isShining){}

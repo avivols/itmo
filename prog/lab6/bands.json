@@ -1,0 +1,12 @@
+[
+  {
+    "id": 8,
+    "name": "queen",
+    "coordinates": {
+      "x": 23.0,
+      "y": 123.0
+    },
+    "creationDate": "2026-05-05T16:06:26.677151",
+    "numberOfParticipants": 4
+  }
+]

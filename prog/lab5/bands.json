@@ -1,0 +1,12 @@
+[
+  {
+    "id": 2,
+    "name": "radiohead",
+    "coordinates": {
+      "x": 3.0,
+      "y": 2.0
+    },
+    "creationDate": "2026-03-11T11:26:29.49025",
+    "numberOfParticipants": 5
+  }
+]

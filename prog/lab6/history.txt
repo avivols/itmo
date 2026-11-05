@@ -1,0 +1,8 @@
+show
+print_ascending
+execute_script
+info
+show
+print_ascending
+show
+help

@@ -1,0 +1,23 @@
+help
+clear
+info
+add
+The Beatles
+5
+2
+4
+POST_ROCK
+no
+add
+Queen
+10
+5
+5
+post_rock
+yes
+A Night at the Opera
+12
+43
+show
+save
+exit

@@ -1,0 +1,1 @@
+execute_script /Users/orina/Desktop/itmo/prog/lab5/script.txt
