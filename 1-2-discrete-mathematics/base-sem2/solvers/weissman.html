@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Алгоритм Вейсмана — решатор</title>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script" async></script>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f141b; --panel:#161d27; --panel2:#1c2530; --line:#2a3644;
+    --ink:#e8edf2; --muted:#8a99a8; --accent:#e0a458; --accent2:#46c2a8; --bad:#e2604f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg);
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px; background-position:center;
+    color:var(--ink); font-family:'JetBrains Mono',monospace; line-height:1.55;
+  }
+  .wrap{max-width:880px; margin:0 auto; padding:42px 22px 80px}
+  .tag{font-size:12px; letter-spacing:.34em; text-transform:uppercase; color:var(--accent); margin-bottom:6px}
+  h1{font-family:'Spectral',serif; font-weight:700; font-size:clamp(30px,5vw,46px); margin:0 0 8px; letter-spacing:-.5px}
+  .sub{color:var(--muted); font-size:14px; max-width:60ch; margin:0 0 30px}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px}
+  label{display:block; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin-bottom:10px}
+  textarea{
+    width:100%; min-height:150px; resize:vertical; background:var(--bg); color:var(--ink);
+    border:1px solid var(--line); border-radius:10px; padding:14px; font:600 16px/1.7 'JetBrains Mono',monospace;
+    letter-spacing:.18em; outline:none;
+  }
+  textarea:focus{border-color:var(--accent)}
+  .hint{font-size:12px; color:var(--muted); margin-top:10px}
+  button{
+    margin-top:18px; width:100%; padding:14px; border:none; border-radius:10px; cursor:pointer;
+    background:var(--accent); color:#1a1206; font:600 14px/1 'JetBrains Mono',monospace;
+    letter-spacing:.2em; text-transform:uppercase; transition:transform .08s, filter .15s;
+  }
+  button:hover{filter:brightness(1.07)} button:active{transform:translateY(1px)}
+  #output{margin-top:30px}
+  #output h3{font-family:'Spectral',serif; color:var(--accent); border-left:3px solid var(--accent); padding-left:12px; margin:30px 0 14px; font-size:20px}
+  #output hr{border:none; border-top:1px dashed var(--line); margin:26px 0}
+  table{border-collapse:collapse; margin:6px 0 12px; background:var(--panel2); border-radius:8px; overflow:hidden}
+  td{padding:7px 13px; text-align:center; border:1px solid var(--line); font-size:15px}
+  svg text{font-family:'JetBrains Mono',monospace}
+  .foot{margin-top:50px; color:var(--muted); font-size:12px; text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">Минимальное реберное покрытие · булевы методы</div>
+  <h1>Алгоритм Вейсмана</h1>
+  <p class="sub">Поиск минимальных покрытий по симметричной матрице смежности. Введите матрицу из 0 и 1 (по строке на каждую вершину), нули на главной диагонали.</p>
+
+  <div class="card">
+    <label for="in">Матрица смежности</label>
+    <textarea id="in" spellcheck="false">001011
+001010
+110001
+000010
+110101
+101010</textarea>
+    <div class="hint">Каждая строка — одна вершина $e_i$; символы только 0/1; матрица квадратная и симметричная.</div>
+    <button onclick="calc()">Решить матрицу</button>
+  </div>
+
+  <div id="output"></div>
+  <div class="foot">Этап 1 — построение импликант · Этап 2 — произведение $\prod$ · Этап 3 — покрытия $\phi$ и графы</div>
+</div>
+
+<script>
+function calc() {
+  let raw = document.getElementById('in').value.trim();
+  let matrix = raw.split(/\r?\n/).filter(x=>x.trim().length>0).map(x=>x.trim().split('').map(y=>~~y));
+  let outDiv = document.getElementById('output');
+
+  let matrix2html = (a, ind) => {
+      let res = '<table><tr><td></td>';
+      ind.forEach(x => res += '<td style="font-weight:bold;color:#e0a458;">' + x + '</td>');
+      res += '</tr>';
+      a.forEach((row, i) => {
+          res += '<tr><td style="font-weight:bold;color:#e0a458;">' + ind[i] + '</td>';
+          row.forEach(val => res += '<td style="color:' + (val ? '#fff' : '#566270') + ';">' + val + '</td>');
+          res += '</tr>';
+      });
+      res += '</table>';
+      return res;
+  };
+
+  if (matrix.filter(x=>x.length!=matrix.length).length>0) { outDiv.innerHTML = '<b style="color:var(--bad)">Ошибка: Матрица не квадратная!</b>'; return; }
+  if (matrix.filter((x,i)=>matrix[i][i]).length>0) { outDiv.innerHTML = '<b style="color:var(--bad)">Ошибка: Не нули на главной диагонали!</b>'; return; }
+  if (matrix.filter((x,i)=>x.filter((y,j)=>matrix[i][j]!=matrix[j][i]).length>0).length>0) { outDiv.innerHTML = '<b style="color:var(--bad)">Ошибка: Матрица не симметричная!</b>'; return; }
+
+  let tt=100;
+  let out='';
+  let matrix_copy = JSON.parse(JSON.stringify(matrix));
+  let indexs_copy = matrix.map((x,i)=>i+1);
+  out += '<h3>1 этап</h3>';
+  let C =[];
+
+  while (tt-->0 && matrix_copy.length) {
+    out += matrix2html(matrix_copy, indexs_copy.map(x=>'\\(e_{'+x+'}\\)'));
+    let ri = matrix_copy.map(x=>x.reduce((y,z)=>y+z));
+    const maxi = ri.indexOf(ri.map(x=>x).sort((x,y)=>y-x)[0]);
+    if (!matrix_copy[maxi].filter(x=>x==1).length) break;
+    const indexs_copy_copy = indexs_copy;
+    out += '<div style="color:#46c2a8;margin-bottom:20px;"><b>[ \\(C_{'+indexs_copy[maxi]+'} = e_{'+indexs_copy[maxi]+'} \\vee '+matrix_copy[maxi].map((x,i)=>!x?'':'e_{'+indexs_copy_copy[i]+'}').join('')+'\\) ]</b></div>';
+    C.push([indexs_copy[maxi], matrix_copy[maxi].map((x,i)=>!x?0:indexs_copy_copy[i]).filter(x=>x)]);
+    matrix_copy = matrix_copy.filter((x,i)=>i!=maxi);
+    matrix_copy = matrix_copy.map(x=>x.filter((y,i)=>i!=maxi));
+    indexs_copy = indexs_copy.filter((x,i)=>i!=maxi);
+  }
+
+  out += '<hr><h3>2 этап</h3>';
+  out += C.map(x=>'\\(C_{'+x[0]+'} = e_{'+x[0]+'} \\vee '+x[1].map(x=>'e_{'+x+'}').join('')+'\\)').join('<br>')+'<br><br>';
+  C.sort((x,y)=>x[0]-y[0]);
+
+  out += '\\(\\prod = '+C.map(x=>'C_{'+x[0]+'}').join('')+'\\)<br>\\( = ('+C.map(x=>'e_{'+x[0]+'} \\vee '+x[1].map(x=>'e_{'+x+'}').join('')).join(')(')+') =\\)<br>';
+
+  var term_list = (new Array(1<<C.length)).fill(0).map((x,i)=>(i.toString(2)).padStart(C.length,0).split('').map((y,j)=>y=='0'?C[j][0]:C[j][1].join(',')).join(',')).join('|');
+  out += '\\(= '+term_list.split('|').map(x=>x.split(',').map(y=>'e_{'+y+'}').join('')).join(' \\vee ')+' =\\)<br>';
+
+  term_list=term_list.split('|').map(x=>{var a={}; x.split(',').map(x=>a[x]=1); return Object.keys(a).join(',');}).join('|');
+  out += '\\(= '+term_list.split('|').map(x=>x.split(',').map(y=>'e_{'+y+'}').join('')).join(' \\vee ')+' =\\)<br>';
+
+  term_list=term_list.split('|').sort((x,y)=>y.split(',').length-x.split(',').length).join('|');
+  term_list=term_list.split('|').filter((x,i)=>!term_list.split('|').map((y,j)=>i<j?y.split(',').map(z=>x.split(',').indexOf(z)>=0).reduce((x,y)=>x&&y,!0):false).reduce((x,y)=>x||y,!1)).join('|');
+  out += '\\(= '+term_list.split('|').map(x=>x.split(',').map(y=>'e_{'+y+'}').join('')).join(' \\vee ')+'\\)<br><br>';
+
+  var phis =[];
+  term_list.split('|').map((x,i)=>phis.push([i+1,matrix.map((x,i)=>i+1).filter(y=>x.indexOf(y)<0)]));
+  out += phis.map(x=>'\\(\\phi_{'+x[0]+'} = \\{'+x[1].map(x=>'e_{'+x+'}').join(',\\ ')+'\\}\\)').join('<br>');
+
+  out += '<hr><h3>3 этап</h3>';
+  var t =[];
+  matrix.map((x,i)=>t.push([i+1,phis.filter(x=>x[1].indexOf(i+1)>=0).map(x=>x[0])]));
+  t = t.filter(x=>x[1].length);
+  t.map(x=>out += '\\(t_'+x[0]+' = '+x[1].map(x=>'\\phi_{'+x+'}').join(' \\vee ')+'\\)<br>');
+
+  out += '<br>\\(\\prod\\\' = '+t.map(x=>'t_{'+x[0]+'}').join('')+' =\\)<br>';
+  t = t.map(x=>x[1]);
+  out += '\\(= ('+t.map(x=>x.map(x=>'\\phi_{'+x+'}').join(' \\vee ')).join(')(')+') =\\)<br>';
+
+  var seq = t.map(()=>0);
+  term_list =[];
+  var req = (i)=>{
+      if (t[i]) t[i].map(x=>{seq[i]=x;req(i+1);});
+      else term_list.push(seq.map(x=>x));
+  };
+  req(0);
+
+  out += '\\(= '+term_list.map(x=>x.map(y=>'\\phi_{'+y+'}').join('')).join(' \\vee ')+' =\\)<br>';
+  term_list=term_list.map(x=>{var a={}; x.map(x=>a[x]=1); return Object.keys(a).map(x=>+x);});
+  term_list=term_list.sort((x,y)=>y.length-x.length);
+
+  out += '\\(= '+term_list.map(x=>x.map(y=>'\\phi_{'+y+'}').join('')).join(' \\vee ')+' =\\)<br>';
+  term_list=term_list.filter((x,i)=>!term_list.map((y,j)=>i<j?y.map(z=>x.indexOf(z)>=0).reduce((x,y)=>x&&y,!0):false).reduce((x,y)=>x||y,!1));
+  out += '\\(= '+term_list.map(x=>x.map(y=>'\\phi_{'+y+'}').join('')).join(' \\vee ')+'\\)<br><br>';
+
+  out += '<hr><h3>Графы</h3><div style="display:flex;flex-wrap:wrap;gap:20px;justify-content:flex-start;">';
+  let colors = ['','#e2604f','#e0a458','#46c2a8','#9b8cf0','#e6863a','#5ab0e0','#6c7a89'];
+
+  term_list.map(x=>{
+      if (tt--<0) return;
+      let gOut = '<div>';
+      x.map(y=>gOut += '\\(\\phi_{'+y+'} = \\{e_{'+(phis[y-1][1]).join('},\\ e_{')+'}\\}\\)<br>');
+      var poss = matrix.map((x,i)=>[Math.sin(i/matrix.length*3.14159*2)*75+100,Math.cos(i/matrix.length*3.14159*2)*75+100]);
+
+      gOut+='<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg" style="background:#1c2530;border-radius:12px;margin-top:10px;">';
+      matrix.map((x,i)=>x.map((y,j)=>y?gOut+='<line x1="'+poss[i][0] +'" y1="'+poss[i][1] +'" x2="'+poss[j][0] +'" y2="'+poss[j][1] +'" stroke="#3a4654" stroke-width="2" />':''));
+      poss.map((y,i)=>{
+          let color = colors[phis.filter(z=>z[1].indexOf(i+1)>=0 && x.indexOf(z[0])>=0).map(z=>z[0])[0]] || '#46c2a8';
+          gOut+='<circle cx="'+y[0]+'" cy="'+y[1]+'" r="16" fill="'+color+'"/>';
+          gOut+='<text x="'+y[0]+'" y="'+y[1]+'" text-anchor="middle" dy=".3em" font-size="15" font-weight="bold" fill="#101820">'+(i+1)+'</text>';
+      });
+      gOut+='</svg></div>';
+      out += gOut;
+  });
+  out += '</div>';
+
+  outDiv.innerHTML = out;
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([outDiv]);
+}
+window.addEventListener('load', calc);
+</script>
+</body>
+</html>

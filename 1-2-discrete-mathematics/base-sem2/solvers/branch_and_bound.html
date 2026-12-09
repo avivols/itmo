@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Метод ветвей и границ — решатор</title>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script" async></script>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f141b; --panel:#161d27; --panel2:#1c2530; --line:#2a3644;
+    --ink:#e8edf2; --muted:#8a99a8; --accent:#e0a458; --accent2:#46c2a8; --bad:#e2604f; --hot:#e2604f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg);
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px; background-position:center;
+    color:var(--ink); font-family:'JetBrains Mono',monospace; line-height:1.6;
+  }
+  .wrap{max-width:880px; margin:0 auto; padding:42px 22px 80px}
+  .tag{font-size:12px; letter-spacing:.34em; text-transform:uppercase; color:var(--hot); margin-bottom:6px}
+  h1{font-family:'Spectral',serif; font-weight:700; font-size:clamp(28px,5vw,44px); margin:0 0 8px; letter-spacing:-.5px}
+  .sub{color:var(--muted); font-size:14px; max-width:60ch; margin:0 0 30px}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px}
+  label{display:block; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin-bottom:10px}
+  textarea{
+    width:100%; min-height:150px; resize:vertical; background:var(--bg); color:var(--ink);
+    border:1px solid var(--line); border-radius:10px; padding:14px; font:600 16px/1.7 'JetBrains Mono',monospace;
+    letter-spacing:.08em; outline:none;
+  }
+  textarea:focus{border-color:var(--hot)}
+  .hint{font-size:12px; color:var(--muted); margin-top:10px}
+  button{
+    margin-top:18px; width:100%; padding:14px; border:none; border-radius:10px; cursor:pointer;
+    background:var(--hot); color:#1b0a07; font:600 14px/1 'JetBrains Mono',monospace;
+    letter-spacing:.2em; text-transform:uppercase; transition:transform .08s, filter .15s;
+  }
+  button:hover{filter:brightness(1.08)} button:active{transform:translateY(1px)}
+  #output{margin-top:30px}
+  .step-label{display:block; font-family:'Spectral',serif; color:var(--hot); font-size:19px; margin:22px 0 10px; border-left:3px solid var(--hot); padding-left:12px}
+  #output svg{background:#131a23; border:1px solid var(--line); border-radius:8px; margin:6px 0}
+  .foot{margin-top:50px; color:var(--muted); font-size:12px; text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">Размещение элементов · квадратичная задача</div>
+  <h1>Метод ветвей и границ</h1>
+  <p class="sub">Размещение 4 элементов по 4 позициям с минимизацией $F(P)=F(q)+w(P)+v(P)$. Введите веса связей между элементами $e_i,e_j$.</p>
+
+  <div class="card">
+    <label for="in">Веса связей</label>
+    <textarea id="in" spellcheck="false">e1e2: 3
+e1e3: 4
+e1e4: 2
+e2e3: 1
+e2e4: 3
+e3e4: 0</textarea>
+    <div class="hint">Формат строки: <code>eIeJ: вес</code>. Матрица позиций $D$ фиксирована (линейка $p_1..p_4$).</div>
+    <button id="runBtn">Рассчитать</button>
+  </div>
+
+  <div id="output"></div>
+  <div class="foot">Нижняя граница $r\times d$ · ветвление по ярусам · отсечение по симметрии</div>
+</div>
+
+<script>
+const U = {
+    btn: "Рассчитать",
+    target: "Целевая функция",
+    notLess: "не может быть меньше",
+    place: "Расположим",
+    on: "на",
+    sym: "Из-за симметрии позиций получим такой первый ярус:",
+    assign: "Назначаем элемент",
+    toPos: "в позицию",
+    ans: "Ответ"
+};
+
+document.getElementById('runBtn').addEventListener('click', run);
+
+function run() {
+    var inputAll = document.getElementById('in').value;
+    var out = '';
+
+    var R = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+    var D = [[0,1,2,3],[1,0,1,2],[2,1,0,1],[3,2,1,0]];
+
+    inputAll.split('\n').filter(x=>/^e[1-4]e[1-4]: \d/.test(x)).map(x=>{
+        var val = parseInt(x.split(': ')[1]);
+        R[x[1]-1][x[3]-1] = val;
+        R[x[3]-1][x[1]-1] = val;
+    });
+
+    out += '<svg width="200" height="200" viewBox="0 0 200 200">';
+    var posss = [[50,50],[150,50],[150,150],[50,150]];
+    posss.map((x,i)=>posss.map((y,j)=>{
+        if (i>j) return;
+        new Array(R[i][j]).fill(0).map((z,k)=>{
+            var offset = R[i][j]<2 ? 0 : (k/(R[i][j]-1)-0.5)*15;
+            var mmul = [[1,-1],[-1,-1],[-1,1],[1,1]];
+            out+='<line x1="'+(x[0]+(j-i==2?-1:1)*mmul[i][0]*offset)+'" y1="'+(x[1]+(j-i==2?-1:1)*mmul[i][1]*offset)+'" x2="'+(y[0]+mmul[j][0]*offset)+'" y2="'+(y[1]+mmul[j][1]*offset)+'" stroke="#46c2a8" stroke-width="2" />';
+        });
+    }));
+    posss.map((x,i)=>{
+        out+='<circle cx="'+x[0]+'" cy="'+x[1]+'" r="20" fill="#e0a458"/>';
+        out+='<text x="'+x[0]+'" y="'+x[1]+'" dx="-6" dy="7" fill="#1b0a07" font-size="20px" font-weight="bold">'+(i+1)+'</text>';
+    });
+    out+='</svg><br>';
+
+    out += `\\(R=\\begin{smallmatrix} & e_1 & e_2 & e_3 & e_4 \\\\ ` + R.map((x,i)=>'e_'+(i+1)+' & '+x.map((y,j)=>j<i?'-':y).join(' & ')).join(' \\\\ ') + `\\end{smallmatrix} \\quad D=\\begin{smallmatrix} & p_1 & p_2 & p_3 & p_4 \\\\ ` + D.map((x,i)=>'p_'+(i+1)+' & '+x.map((y,j)=>j<i?'-':y).join(' & ')).join(' \\\\ ') + `\\end{smallmatrix}\\)<br><br><b class="step-label">1.</b>`;
+
+    var r = R.map((x,i)=>x.filter((y,j)=>j>i).join(',')).filter(x=>x).join(',').split(',').map(Number).sort((a,b)=>b-a);
+    var d = D.map((x,i)=>x.filter((y,j)=>j>i).join(',')).filter(x=>x).join(',').split(',').map(Number).sort((a,b)=>a-b);
+    var tree = [[0],[0,0,0,0],[0,0,0],[0,0]];
+
+    var dtree = () => {
+        out += '<br><svg width="200" height="200" viewBox="0 0 200 200">';
+        var mytree = [];
+        tree.map((x,i)=>i&&x[0]&&mytree.push([tree[i].reduce((iMin, x, i, arr) => x < arr[iMin] && x > 0 ? i : iMin, 0),0,0,0,0]));
+        var used = [];
+        mytree.map((x,i)=>{
+            var t=100, ii=1, jj=0;
+            while(t--){
+                if (used.indexOf(ii-1)>=0){ ii++; }
+                else { mytree[i][ii]=tree[i+1][jj]; jj++; ii++; if (!tree[i+1][jj]) break; }
+            }
+            mytree[i][0]=x.filter((x,i)=>i).reduce((iMin, x, i, arr) => arr[iMin]<=0||(x < arr[iMin] && x>0) ? i : iMin, 0);
+            used.push(mytree[i][0]);
+        });
+        mytree.map((x,i)=>{
+            x.map((y,j)=>{
+                var pppos=i?mytree[i-1][0]*50+25:100;
+                out+=!j||!y?'':'<line x1="'+pppos+'" y1="'+((i)*50+25)+'" x2="'+(j*50-25)+'" y2="'+((i+1)*50+25)+'" stroke="'+(mytree[i][0]+1!=j?'#46c2a8':'#e2604f')+'" stroke-width="2" />';
+            });
+        });
+        mytree.map((x,i)=>{
+            x.map((y,j)=>{
+                out+=!y?'':'<circle cx="'+(j*50-25)+'" cy="'+(i*50+75)+'" r="18" fill="#e0a458"/>';
+                out+=!y?'':'<text x="'+(j*50-25)+'" y="'+(i*50+75)+'" dx="-10" dy="7" fill="#1b0a07" font-size="16px" font-weight="bold">'+y+'</text>';
+            });
+        });
+        out+='<circle cx="100" cy="25" r="18" fill="#e0a458"/>';
+        out+='<text x="100" y="25" dx="-10" dy="7" fill="#1b0a07" font-size="16px" font-weight="bold">'+tree[0][0]+'</text></svg><br>';
+    };
+
+    out += `\\(r=\\{${r.join(',')}\\}\\) \\\\ \\(d=\\{${d.join(',')}\\}\\) \\\\`;
+    tree[0][0] = d.reduce((sum, val, idx) => sum + val * r[idx], 0);
+    out += `\\(r \\times d = ${tree[0][0]}\\) <br> ${U.target} \\(F(P)\\) ${U.notLess} \\(${tree[0][0]}\\) <br> \\(F(P)=F(q)+w(P)+v(P)\\)<br>`;
+
+    out += `<b class="step-label">2. ${U.place} $e_1$ ${U.on} $p_1$</b>`;
+    var wq = 0, vq = 0, di=0;
+    r=R[0].filter((x,i)=>i!=0).sort((a,b)=>b-a);
+    d=D[di].filter((x,i)=>i!=di).sort((a,b)=>a-b);
+    wq = d.reduce((s,v,i)=>s+v*r[i],0);
+    var r_rem = R.filter((x,i)=>i!=0).map((x,i)=>x.filter((y,j)=>j>i+1).join(',')).filter(x=>x).join(',').split(',').map(Number).sort((a,b)=>b-a);
+    var d_rem = D.filter((x,i)=>i!=0).map((x,i)=>x.filter((y,j)=>j>i+1).join(',')).filter(x=>x).join(',').split(',').map(Number).sort((a,b)=>a-b);
+    vq = d_rem.reduce((s,v,i)=>s+v*r_rem[i],0);
+    tree[1][0] = wq+vq;
+    out += `\\(F(P)=${tree[1][0]}\\) <br> ${U.place} $e_1$ ${U.on} $p_2$ <br>`;
+
+    di=1;
+    r=R[0].filter((x,i)=>i!=0).sort((a,b)=>b-a);
+    d=D[di].filter((x,i)=>i!=di).sort((a,b)=>a-b);
+    wq = d.reduce((s,v,i)=>s+v*r[i],0);
+    d_rem = D.filter((x,i)=>i!=di).map((x,i)=>x.filter((y,j)=>j>i+1 && j!=di).join(',')).filter(x=>x).join(',').split(',').map(Number).sort((a,b)=>a-b);
+    vq = d_rem.reduce((s,v,i)=>s+v*r_rem[i],0);
+    tree[1][1] = wq+vq;
+    out += `\\(F(P)=${tree[1][1]}\\) <br> ${U.sym} <br>`;
+    tree[1][2]=tree[1][1]; tree[1][3]=tree[1][0];
+
+    dtree();
+    var mini = tree[1][0] <= tree[1][1] ? 0 : 1;
+    out += `<b class="step-label">3. ${U.assign} $e_1$ ${U.toPos} $p_${mini+1}$.</b>`;
+
+    var iii=0, exitpos=[999,0];
+    (mini?[0,2,3]:[1,2,3]).forEach(iter => {
+        var di_local = [mini, iter];
+        var fq = R[0][1] * D[mini][iter];
+        var sum_wq = 0;
+        [0,1].forEach(xx => {
+            let r_local = R[xx].filter((x,i)=>![0,1].includes(i)).sort((a,b)=>b-a);
+            let d_local = D[di_local[xx]].filter((x,i)=>!di_local.includes(i)).sort((a,b)=>a-b);
+            sum_wq += d_local.reduce((s,v,i)=>s+v*r_local[i],0);
+        });
+        var vq_local = R[2][3] * D[[0,1,2,3].filter(x=>!di_local.includes(x))[0]][[0,1,2,3].filter(x=>!di_local.includes(x))[1]];
+        tree[2][iii] = fq + sum_wq + vq_local;
+        if (exitpos[0] > tree[2][iii]) exitpos = [tree[2][iii], iter];
+        iii++;
+    });
+    exitpos = exitpos[1];
+    dtree();
+
+    out += `<b class="step-label">4. ${U.assign} $e_2$ ${U.toPos} $p_${exitpos+1}$.</b>`;
+    var exitpos2 = [999,0];
+    iii=0;
+    ([0,1,2,3].filter(x=>![mini,exitpos].includes(x))).forEach(iter => {
+        var di_final = [mini, exitpos, iter];
+        var fq_f = R[0][1]*D[di_final[0]][di_final[1]] + R[0][2]*D[di_final[0]][di_final[2]] + R[1][2]*D[di_final[1]][di_final[2]];
+        var sum_wf = 0;
+        [0,1,2].forEach(xx => {
+            let r_f = R[xx].filter((x,i)=>![0,1,2].includes(i)).sort((a,b)=>b-a);
+            let d_f = D[di_final[xx]].filter((x,i)=>!di_final.includes(i)).sort((a,b)=>a-b);
+            sum_wf += d_f.reduce((s,v,i)=>s+v*r_f[i],0);
+        });
+        tree[3][iii] = fq_f + sum_wf;
+        if (exitpos2[0] > tree[3][iii]) exitpos2 = [tree[3][iii], iter];
+        iii++;
+    });
+    exitpos2 = exitpos2[1];
+    dtree();
+
+    var eArr = [3,3,3,3];
+    eArr[mini]=0; eArr[exitpos]=1; eArr[exitpos2]=2;
+    out += `<br><b style="font-size:18px;color:var(--accent)">${U.ans}:</b> \\(${eArr.map(x=>'e_'+(x+1)).join('\\ ')}\\)`;
+
+    document.getElementById('output').innerHTML = out;
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([document.getElementById('output')]);
+}
+window.addEventListener('load', run);
+</script>
+</body>
+</html>
