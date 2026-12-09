@@ -3,3 +3,5 @@ Icon?
 *.bkp
 .idea
 *commented.s
+.idea
+target/
